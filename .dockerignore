@@ -1,0 +1,13 @@
+.git
+.github
+.Rhistory
+.RData
+.Rproj.user
+*.Rproj
+*.log
+.env
+20_work
+30_results
+sources
+tmp
+cache

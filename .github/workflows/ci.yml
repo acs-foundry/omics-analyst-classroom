@@ -1,0 +1,32 @@
+name: CI — R Statistical Tests & Docker Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  docker-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image (executes full R statistical test suite during build)
+        run: docker build -t omics-analyst-classroom:ci .
+
+      - name: Smoke-test container startup and HTTP healthcheck
+        run: |
+          docker run -d --name omics-ci -p 3838:3838 omics-analyst-classroom:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3838/ >/dev/null; then
+              echo "Shiny app responded OK on attempt $i"
+              docker rm -f omics-ci
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs omics-ci
+          docker rm -f omics-ci
+          exit 1

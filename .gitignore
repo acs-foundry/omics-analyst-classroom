@@ -1,0 +1,17 @@
+# Local environment & secrets
+.env
+*.log
+
+# R session artifacts
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+Rplots.pdf
+
+# Local workspace folders (never published)
+20_work/
+30_results/
+sources/
+tmp/
+cache/

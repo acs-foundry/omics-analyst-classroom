@@ -1,0 +1,25 @@
+services:
+  omics-analyst:
+    build:
+      context: .
+    image: omics-analyst-classroom:1.0.0
+    container_name: omics-analyst-classroom
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${HOST_PORT:-3838}:3838"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - APP_TITLE=${APP_TITLE:-OmicsAnalyst Classroom}
+      - APP_SUBTITLE=${APP_SUBTITLE:-Open teaching platform for proteomics & metabolomics analysis}
+      - APP_INSTITUTION=${APP_INSTITUTION:-Open Omics Education}
+      - APP_LOGO_PRIMARY=${APP_LOGO_PRIMARY:-OMICS}
+      - APP_LOGO_ACCENT=${APP_LOGO_ACCENT:-LAB}
+      - APP_ACCENT_COLOR=${APP_ACCENT_COLOR:-#0F5C78}
+      - APP_MAX_UPLOAD_MB=${APP_MAX_UPLOAD_MB:-50}
+      - APP_MAX_PERMUTATIONS=${APP_MAX_PERMUTATIONS:-200}
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    cpus: "2.0"
