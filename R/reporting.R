@@ -50,6 +50,9 @@ generate_html_report <- function(
   pls_res = NULL,
   heatmap_res = NULL,
   biomarker_res = NULL,
+  enrichment_res = NULL,
+  pathway_res = NULL,
+  network_res = NULL,
   brand = get_brand_config()
 ) {
   img_tag <- function(plot_obj, caption, w = 8.5, h = 5.2) {
@@ -123,6 +126,31 @@ generate_html_report <- function(
       img_tag(biomarker_res$combined_plot, "Cross-Validated vs Apparent Panel ROC", w = 7.2, h = 6.2),
       "<h3>Top 15 Biomarkers</h3>",
       .df_to_html_table(biomarker_res$auc_table, 15)
+    ))
+  }
+
+  if (!is.null(enrichment_res)) {
+    sections <- c(sections, paste0(
+      "<h2>7. Functional Enrichment Analysis (", toupper(.escape_html(enrichment_res$mode)), ")</h2>",
+      img_tag(enrichment_res$plot, "Pathway Enrichment Plot"),
+      .df_to_html_table(enrichment_res$table, 15)
+    ))
+  }
+
+  if (!is.null(pathway_res)) {
+    sections <- c(sections, paste0(
+      "<h2>8. Pathway Topology &amp; Impact Analysis</h2>",
+      img_tag(pathway_res$plot, "Pathway Analysis Overview (Impact vs -log10 p)"),
+      .df_to_html_table(pathway_res$table, 15)
+    ))
+  }
+
+  if (!is.null(network_res)) {
+    sections <- c(sections, paste0(
+      "<h2>9. Network Analysis (", .escape_html(network_res$network_type), ")</h2>",
+      img_tag(network_res$plot, "Network Topology Plot", w = 8.5, h = 6.5),
+      "<h3>Top Network Hubs (Degree &amp; Betweenness)</h3>",
+      .df_to_html_table(network_res$nodes, 15)
     ))
   }
 
@@ -241,6 +269,14 @@ bio_res <- run_biomarker(
 print(head(bio_res$auc_table, 10))
 save_plot_png(bio_res$roc_plot, "biomarker_roc.png", dpi = 300)
 save_plot_png(bio_res$combined_plot, "biomarker_cv_panel.png", dpi = 300)
+
+# 8. Enrichment, Pathway Topology & Network Analysis
+enr_res <- run_enrichment_analysis(volcano_res$table, mode = "ora")
+pw_res  <- run_pathway_analysis(volcano_res$table, enrichment_mode = "qea", topology_metric = "betweenness")
+net_res <- run_network_analysis(norm_res$norm, volcano_res$table, network_type = "bipartite_pathway")
+save_plot_png(enr_res$plot, "enrichment_plot.png", dpi = 300)
+save_plot_png(pw_res$plot, "pathway_impact.png", dpi = 300)
+save_plot_png(net_res$plot, "network_plot.png", dpi = 300)
 ',
     format(Sys.time(), "%Y-%m-%d %H:%M %Z"),
     gsub("[\"\\\\]", "", params$dataset_name %||% "data/example_metabolomics_2groups.csv"),

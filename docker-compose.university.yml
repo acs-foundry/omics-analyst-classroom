@@ -9,7 +9,7 @@
 x-omics-worker: &omics-worker
   build:
     context: .
-  image: omics-analyst-classroom:1.0.0
+  image: omics-analyst-classroom:1.1.0
   restart: unless-stopped
   env_file:
     - path: .env

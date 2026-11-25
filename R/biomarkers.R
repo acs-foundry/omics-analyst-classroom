@@ -371,3 +371,189 @@ run_biomarker <- function(
     combined_plot = combined_plot
   )
 }
+
+# ---------------------------------------------------------------------------
+# Multivariate ROC Explorer (MetaboAnalyst style): compare CV ROC curves across
+# panel sizes K = 2, 3, 5, 10, 15, 20 with classifier choice (Linear / PLS-DA / RF)
+# and optional label-permutation p-value for the best panel AUROC.
+# ---------------------------------------------------------------------------
+run_roc_explorer <- function(
+  norm,
+  class,
+  positive_class = NULL,
+  negative_class = NULL,
+  classifier = c("linear", "plsda", "rf"),
+  panel_sizes = c(2L, 3L, 5L, 10L, 15L, 20L),
+  n_perm = 25L,
+  seed = 42L
+) {
+  classifier <- match.arg(classifier)
+  lv <- levels(class)
+  if (length(lv) < 2) stop("ROC Explorer requires at least 2 classes.")
+  if (is.null(positive_class) || !positive_class %in% lv) positive_class <- lv[2]
+  if (is.null(negative_class) || !negative_class %in% lv || negative_class == positive_class) {
+    negative_class <- lv[lv != positive_class][1]
+  }
+
+  keep_samples <- class %in% c(positive_class, negative_class)
+  sub_class <- droplevels(class[keep_samples])
+  sub_mat <- norm[keep_samples, , drop = FALSE]
+  sub_mat <- sub_mat[, colSums(is.na(sub_mat)) == 0, drop = FALSE]
+  y <- sub_class == positive_class
+  if (sum(y) < 3 || sum(!y) < 3 || ncol(sub_mat) < 2) {
+    stop("ROC Explorer requires >= 3 samples per class and >= 2 complete features.")
+  }
+
+  p_avail <- ncol(sub_mat)
+  ks <- sort(unique(pmin(as.integer(panel_sizes), p_avail)))
+  ks <- ks[ks >= 2L]
+  if (!length(ks)) ks <- p_avail
+
+  use_rf <- (classifier == "rf") && requireNamespace("randomForest", quietly = TRUE)
+
+  eval_k_cv <- function(X, y_vec, k_top, s_seed) {
+    set.seed(s_seed)
+    n <- nrow(X)
+    k_folds <- if (min(sum(y_vec), sum(!y_vec)) < 5L) n else 5L
+    fold_id <- integer(n)
+    if (k_folds == n) {
+      fold_id <- seq_len(n)
+    } else {
+      fold_id[sample(which(y_vec))] <- rep(seq_len(k_folds), length.out = sum(y_vec))
+      fold_id[sample(which(!y_vec))] <- rep(seq_len(k_folds), length.out = sum(!y_vec))
+    }
+
+    scores <- numeric(n)
+    for (f in seq_len(k_folds)) {
+      te <- which(fold_id == f)
+      tr <- which(fold_id != f)
+      X_tr <- X[tr, , drop = FALSE]
+      y_tr <- y_vec[tr]
+      X_te <- X[te, , drop = FALSE]
+
+      # Strict inside-fold feature selection by univariate AUC
+      np <- sum(y_tr); nn <- sum(!y_tr)
+      aucs <- vapply(seq_len(ncol(X_tr)), function(j) {
+        r <- rank(X_tr[, j], ties.method = "average")
+        a <- (sum(r[y_tr]) - np * (np + 1) / 2) / (np * nn)
+        max(a, 1 - a)
+      }, numeric(1))
+      feats <- colnames(X_tr)[head(order(aucs, decreasing = TRUE), k_top)]
+
+      Xtr_s <- X_tr[, feats, drop = FALSE]
+      Xte_s <- X_te[, feats, drop = FALSE]
+
+      if (use_rf) {
+        rf_f <- randomForest::randomForest(
+          x = Xtr_s,
+          y = factor(ifelse(y_tr, "Pos", "Neg"), levels = c("Neg", "Pos")),
+          ntree = 150L
+        )
+        scores[te] <- stats::predict(rf_f, Xte_s, type = "prob")[, "Pos"]
+      } else if (classifier == "plsda") {
+        Y_tr <- matrix(as.numeric(y_tr), ncol = 1L)
+        fit <- .fit_nipals_pls(Xtr_s, Y_tr, ncomp = min(2L, k_top, nrow(Xtr_s) - 2L))
+        scores[te] <- as.vector(.predict_nipals_pls(fit, Xte_s))
+      } else {
+        mu <- colMeans(Xtr_s)
+        sdv <- apply(Xtr_s, 2, stats::sd)
+        sdv[!is.finite(sdv) | sdv == 0] <- 1
+        Z_tr <- sweep(sweep(Xtr_s, 2, mu, "-"), 2, sdv, "/")
+        Z_te <- sweep(sweep(Xte_s, 2, mu, "-"), 2, sdv, "/")
+        w <- colMeans(Z_tr[y_tr, , drop = FALSE]) - colMeans(Z_tr[!y_tr, , drop = FALSE])
+        w[!is.finite(w)] <- 0
+        if (sum(abs(w)) == 0) w <- rep(1, length(w))
+        scores[te] <- as.vector(Z_te %*% (w / sum(abs(w))))
+      }
+    }
+    roc_r <- .roc_single(scores, y_vec, positive_class, negative_class, n_boot = 200L, seed = s_seed)
+    acc <- mean((scores >= stats::median(scores)) == y_vec)
+    list(roc = roc_r, acc = acc, folds = k_folds)
+  }
+
+  all_pts <- list()
+  summary_rows <- list()
+  for (k in ks) {
+    r <- eval_k_cv(sub_mat, y, k, seed + k)
+    lbl <- sprintf("K = %d features (CV AUC = %.3f, 95%% CI %.3f–%.3f)",
+                   k, r$roc$auc, r$roc$ci_low, r$roc$ci_high)
+    pts <- r$roc$points[, c("FPR", "TPR")]
+    pts$Model <- lbl
+    pts$K <- k
+    all_pts[[length(all_pts) + 1L]] <- pts
+    summary_rows[[length(summary_rows) + 1L]] <- data.frame(
+      PanelSize = k,
+      Classifier = if (use_rf) "Random Forest" else if (classifier == "plsda") "PLS-DA" else "Linear Shrinkage",
+      CV_AUROC = round(r$roc$auc, 4),
+      CI95_Low = round(r$roc$ci_low, 4),
+      CI95_High = round(r$roc$ci_high, 4),
+      Sensitivity = round(r$roc$best_sensitivity, 3),
+      Specificity = round(r$roc$best_specificity, 3),
+      CV_Folds = r$folds,
+      check.names = FALSE
+    )
+  }
+
+  summary_tbl <- do.call(rbind, summary_rows)
+  pts_df <- do.call(rbind, all_pts)
+  pts_df$Model <- factor(pts_df$Model, levels = unique(pts_df$Model))
+
+  best_idx <- which.max(summary_tbl$CV_AUROC)
+  best_k <- summary_tbl$PanelSize[best_idx]
+  best_auc <- summary_tbl$CV_AUROC[best_idx]
+
+  # Optional permutation p-value for the best panel size
+  perm_p <- NA_real_
+  n_perm_eff <- max(0L, min(as.integer(n_perm), 100L))
+  if (n_perm_eff > 0L) {
+    set.seed(seed)
+    perm_aucs <- vapply(seq_len(n_perm_eff), function(b) {
+      y_perm <- sample(y)
+      eval_k_cv(sub_mat, y_perm, best_k, seed + 1000L + b)$roc$auc
+    }, numeric(1))
+    perm_p <- (sum(perm_aucs >= best_auc, na.rm = TRUE) + 1) / (n_perm_eff + 1)
+  }
+
+  pal_k <- get_class_palette(levels(pts_df$Model))
+  roc_multi_plot <- ggplot2::ggplot(pts_df, ggplot2::aes(x = FPR, y = TPR, color = Model)) +
+    ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dotted", color = "#94A3B8") +
+    ggplot2::geom_step(linewidth = 1.05, alpha = 0.9) +
+    ggplot2::scale_color_manual(values = pal_k) +
+    ggplot2::coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+    ggplot2::labs(
+      title = sprintf("Multivariate ROC Explorer (%s, %s vs %s)",
+                      summary_tbl$Classifier[1], positive_class, negative_class),
+      subtitle = if (is.finite(perm_p)) {
+        sprintf("Best panel: K = %d (CV AUROC = %.3f | permutation p = %.3f, B = %d)", best_k, best_auc, perm_p, n_perm_eff)
+      } else {
+        sprintf("Best panel: K = %d (CV AUROC = %.3f)", best_k, best_auc)
+      },
+      x = "1 - Specificity (FPR)",
+      y = "Sensitivity (TPR)",
+      color = NULL
+    ) +
+    theme_omics() +
+    ggplot2::theme(legend.position = "bottom", legend.direction = "vertical")
+
+  acc_plot <- ggplot2::ggplot(summary_tbl, ggplot2::aes(x = factor(PanelSize), y = CV_AUROC)) +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = CI95_Low, ymax = CI95_High), width = 0.2, color = "#486581") +
+    ggplot2::geom_point(color = "#0072B2", size = 3.8) +
+    ggplot2::geom_line(ggplot2::aes(group = 1), color = "#0072B2", linewidth = 0.85) +
+    ggplot2::ylim(0.45, 1.02) +
+    ggplot2::labs(
+      title = "Cross-Validated AUROC vs Number of Biomarkers",
+      subtitle = "Helps students identify the parsimonious panel size before overfitting",
+      x = "Number of features in panel (K)",
+      y = "CV AUROC (95% CI)"
+    ) +
+    theme_omics()
+
+  list(
+    summary_table = summary_tbl,
+    best_k = best_k,
+    best_auc = best_auc,
+    perm_p = perm_p,
+    roc_multi_plot = roc_multi_plot,
+    accuracy_plot = acc_plot
+  )
+}

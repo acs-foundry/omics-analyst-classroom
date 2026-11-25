@@ -2,7 +2,7 @@ services:
   omics-analyst:
     build:
       context: .
-    image: omics-analyst-classroom:1.0.0
+    image: omics-analyst-classroom:1.1.0
     container_name: omics-analyst-classroom
     restart: unless-stopped
     ports:

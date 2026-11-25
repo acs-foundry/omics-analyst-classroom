@@ -17,6 +17,7 @@ local({
     "univariate.R",
     "multivariate.R",
     "biomarkers.R",
+    "functional.R",
     "reporting.R"
   )
   for (m in modules) {

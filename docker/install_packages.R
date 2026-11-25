@@ -35,7 +35,11 @@ cran_pkgs <- c(
   "svglite",
   "htmltools",
   "base64enc",
+  "jsonlite",
   "MASS",
+  "igraph",
+  "randomForest",
+  "visNetwork",
   "testthat",
   "BiocManager"
 )

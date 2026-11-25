@@ -786,3 +786,138 @@ run_heatmap <- function(
     ggplot_fallback = gg_heatmap
   )
 }
+
+# ---------------------------------------------------------------------------
+# Random Forest Classification + OOB Error + Mean Decrease Accuracy (MetaboAnalyst)
+# ---------------------------------------------------------------------------
+run_random_forest <- function(norm, class, ntree = 500L, top_n = 20L, seed = 42L) {
+  if (nlevels(class) < 2) stop("Random Forest requires at least 2 classes.")
+  mat <- norm[, colSums(is.na(norm)) == 0, drop = FALSE]
+  mat <- mat[, apply(mat, 2, stats::sd, na.rm = TRUE) > 0, drop = FALSE]
+  if (nrow(mat) < 6 || ncol(mat) < 2) stop("Random Forest requires >= 6 samples and >= 2 features.")
+
+  if (!requireNamespace("randomForest", quietly = TRUE)) {
+    stop("Package 'randomForest' is required for Random Forest classification (installed in Docker image).")
+  }
+
+  ntree_eff <- max(50L, min(as.integer(ntree), 2000L))
+  set.seed(seed)
+  # Clean column names temporarily for formula-free matrix interface
+  rf <- randomForest::randomForest(
+    x = mat,
+    y = class,
+    ntree = ntree_eff,
+    importance = TRUE
+  )
+
+  imp <- randomForest::importance(rf)
+  mda <- if ("MeanDecreaseAccuracy" %in% colnames(imp)) imp[, "MeanDecreaseAccuracy"] else imp[, 1]
+  mdg <- if ("MeanDecreaseGini" %in% colnames(imp)) imp[, "MeanDecreaseGini"] else imp[, ncol(imp)]
+  imp_df <- data.frame(
+    Feature = rownames(imp),
+    MeanDecreaseAccuracy = round(as.numeric(mda), 4),
+    MeanDecreaseGini = round(as.numeric(mdg), 4),
+    check.names = FALSE
+  )
+  imp_df <- imp_df[order(imp_df$MeanDecreaseAccuracy, decreasing = TRUE), , drop = FALSE]
+
+  oob_rate <- rf$err.rate[nrow(rf$err.rate), "OOB"]
+  err_df <- data.frame(
+    Trees = seq_len(nrow(rf$err.rate)),
+    OOB_Error = rf$err.rate[, "OOB"] * 100
+  )
+  for (lv in levels(class)) {
+    if (lv %in% colnames(rf$err.rate)) {
+      err_df[[lv]] <- rf$err.rate[, lv] * 100
+    }
+  }
+  long_err <- do.call(rbind, lapply(setdiff(colnames(err_df), "Trees"), function(col) {
+    data.frame(Trees = err_df$Trees, Series = col, ErrorPct = err_df[[col]], stringsAsFactors = FALSE)
+  }))
+  pal <- c("OOB_Error" = "#132A3E", get_class_palette(class))
+
+  oob_plot <- ggplot2::ggplot(long_err, ggplot2::aes(x = Trees, y = ErrorPct, color = Series)) +
+    ggplot2::geom_line(linewidth = 0.85, alpha = 0.9) +
+    ggplot2::scale_color_manual(values = pal) +
+    ggplot2::labs(
+      title = sprintf("Random Forest Classification Error (OOB = %.1f%%)", oob_rate * 100),
+      subtitle = sprintf("%d trees | mtry = %d | %d classes", ntree_eff, rf$mtry, nlevels(class)),
+      x = "Number of trees",
+      y = "Classification error (%)",
+      color = NULL
+    ) +
+    theme_omics()
+
+  top_imp <- head(imp_df, max(3L, as.integer(top_n)))
+  imp_plot <- ggplot2::ggplot(top_imp, ggplot2::aes(x = stats::reorder(Feature, MeanDecreaseAccuracy), y = MeanDecreaseAccuracy)) +
+    ggplot2::geom_segment(ggplot2::aes(xend = Feature, y = 0, yend = MeanDecreaseAccuracy), color = "#94A3B8", linewidth = 0.7) +
+    ggplot2::geom_point(color = "#D55E00", size = 3.4) +
+    ggplot2::coord_flip() +
+    ggplot2::labs(
+      title = sprintf("Random Forest Variable Importance (Top %d)", nrow(top_imp)),
+      subtitle = sprintf("OOB accuracy = %.1f%% | Higher Mean Decrease Accuracy = stronger predictor", (1 - oob_rate) * 100),
+      x = NULL,
+      y = "Mean Decrease Accuracy"
+    ) +
+    theme_omics()
+
+  conf <- as.data.frame(rf$confusion, check.names = FALSE)
+  conf <- data.frame(ActualClass = rownames(conf), conf, check.names = FALSE, row.names = NULL)
+
+  list(
+    model = rf,
+    oob_error = oob_rate,
+    oob_accuracy = 1 - oob_rate,
+    importance_table = imp_df,
+    confusion_table = conf,
+    oob_plot = oob_plot,
+    importance_plot = imp_plot
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Sample Clustering: Hierarchical Dendrogram + K-Means on PCA space
+# ---------------------------------------------------------------------------
+run_sample_clustering <- function(norm, class, k_clusters = NULL, distance = "euclidean", cluster_method = "ward.D2", seed = 42L) {
+  mat <- norm[, colSums(is.na(norm)) == 0, drop = FALSE]
+  mat <- mat[, apply(mat, 2, stats::sd, na.rm = TRUE) > 0, drop = FALSE]
+  if (nrow(mat) < 4 || ncol(mat) < 2) stop("Clustering requires >= 4 samples and >= 2 features.")
+
+  k_eff <- if (is.null(k_clusters)) nlevels(class) else max(2L, min(as.integer(k_clusters), nrow(mat) - 1L))
+  d_samples <- if (distance %in% c("pearson", "spearman")) safe_cor_dist(mat, method = distance) else stats::dist(mat, method = distance)
+  hc <- stats::hclust(d_samples, method = cluster_method)
+
+  set.seed(seed)
+  km <- stats::kmeans(scale(mat, center = TRUE, scale = FALSE), centers = k_eff, nstart = 25)
+  pca <- stats::prcomp(mat, center = TRUE, scale. = FALSE)
+  var_exp <- (pca$sdev^2) / sum(pca$sdev^2)
+
+  df <- data.frame(
+    Sample = rownames(mat),
+    TrueClass = class,
+    KMeansCluster = factor(paste0("Cluster_", km$cluster)),
+    PC1 = pca$x[, 1],
+    PC2 = if (ncol(pca$x) >= 2) pca$x[, 2] else 0,
+    check.names = FALSE
+  )
+
+  pal <- get_class_palette(df$KMeansCluster)
+  km_plot <- ggplot2::ggplot(df, ggplot2::aes(x = PC1, y = PC2, color = KMeansCluster, shape = TrueClass)) +
+    ggplot2::geom_point(size = 3.5, alpha = 0.9) +
+    ggplot2::scale_color_manual(values = pal) +
+    ggplot2::labs(
+      title = sprintf("Unsupervised K-Means (k = %d) Projected on PCA", k_eff),
+      subtitle = "Color = unsupervised K-means cluster | Shape = known biological class",
+      x = sprintf("PC1 (%.1f%%)", var_exp[1] * 100),
+      y = sprintf("PC2 (%.1f%%)", if (length(var_exp) >= 2) var_exp[2] * 100 else 0),
+      color = "K-Means",
+      shape = "True Class"
+    ) +
+    theme_omics()
+
+  # Agreement contingency table
+  ct <- as.data.frame.matrix(table(TrueClass = df$TrueClass, Cluster = df$KMeansCluster))
+  ct <- data.frame(TrueClass = rownames(ct), ct, check.names = FALSE, row.names = NULL)
+
+  list(hclust = hc, table = df[, c("Sample", "TrueClass", "KMeansCluster")], contingency = ct, kmeans_plot = km_plot)
+}

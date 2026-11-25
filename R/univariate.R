@@ -377,3 +377,142 @@ feature_ranking_table <- function(mat, class, criterion = c("pvalue", "variance"
 feature_ttest_table <- function(mat, class) {
   feature_ranking_table(mat, class, criterion = "pvalue")
 }
+
+# ---------------------------------------------------------------------------
+# Correlation Heatmap (Feature-Feature or Sample-Sample, MetaboAnalyst style)
+# ---------------------------------------------------------------------------
+run_correlation_heatmap <- function(norm, method = c("pearson", "spearman"), target = c("features", "samples"), top_n = 30L) {
+  method <- match.arg(method)
+  target <- match.arg(target)
+  mat <- norm[, colSums(is.na(norm)) == 0, drop = FALSE]
+  mat <- mat[, apply(mat, 2, stats::sd, na.rm = TRUE) > 0, drop = FALSE]
+  if (ncol(mat) < 2 || nrow(mat) < 3) {
+    stop("Correlation heatmap requires >= 3 samples and >= 2 non-constant features.")
+  }
+
+  if (target == "features") {
+    vars <- apply(mat, 2, stats::var, na.rm = TRUE)
+    keep <- head(names(sort(vars, decreasing = TRUE)), min(max(2L, as.integer(top_n)), ncol(mat)))
+    sub <- mat[, keep, drop = FALSE]
+    cmat <- suppressWarnings(stats::cor(sub, method = method, use = "pairwise.complete.obs"))
+  } else {
+    cmat <- suppressWarnings(stats::cor(t(mat), method = method, use = "pairwise.complete.obs"))
+  }
+  cmat[!is.finite(cmat)] <- 0
+  diag(cmat) <- 1
+
+  dmat <- 1 - cmat
+  dmat[dmat < 0] <- 0
+  hc <- stats::hclust(stats::as.dist(dmat), method = "ward.D2")
+  ord <- rownames(cmat)[hc$order]
+  cmat_ord <- cmat[ord, ord, drop = FALSE]
+
+  long_df <- expand.grid(Row = ord, Col = ord, stringsAsFactors = FALSE)
+  long_df$Correlation <- as.vector(cmat_ord)
+  long_df$Row <- factor(long_df$Row, levels = rev(ord))
+  long_df$Col <- factor(long_df$Col, levels = ord)
+
+  p <- ggplot2::ggplot(long_df, ggplot2::aes(x = Col, y = Row, fill = Correlation)) +
+    ggplot2::geom_tile() +
+    ggplot2::scale_fill_gradient2(low = "#2166AC", mid = "#F7FBFF", high = "#B2182B", midpoint = 0, limits = c(-1, 1)) +
+    ggplot2::coord_equal() +
+    ggplot2::labs(
+      title = sprintf("%s Correlation Heatmap (%s, n = %d)",
+                      tools::toTitleCase(method),
+                      if (target == "features") "Top features" else "Samples",
+                      nrow(cmat_ord)),
+      x = NULL,
+      y = NULL,
+      fill = "r"
+    ) +
+    theme_omics(base_size = 10) +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1),
+      panel.grid = ggplot2::element_blank()
+    )
+
+  list(matrix = cmat_ord, plot = p, method = method, target = target)
+}
+
+# ---------------------------------------------------------------------------
+# PatternHunter (MetaboAnalyst): correlate all features against a target
+# feature OR against a custom group-level pattern (e.g. "1-2-3" linear trend)
+# ---------------------------------------------------------------------------
+run_pattern_hunter <- function(
+  norm,
+  class,
+  mode = c("feature", "trend"),
+  target_feature = NULL,
+  pattern_str = NULL,
+  method = c("pearson", "spearman"),
+  top_n = 20L
+) {
+  mode <- match.arg(mode)
+  method <- match.arg(method)
+  mat <- norm[, colSums(is.na(norm)) == 0, drop = FALSE]
+  if (ncol(mat) < 2 || nrow(mat) < 4) {
+    stop("PatternHunter requires >= 4 samples and >= 2 complete features.")
+  }
+
+  if (mode == "feature") {
+    if (is.null(target_feature) || !target_feature %in% colnames(mat)) {
+      target_feature <- colnames(mat)[1]
+    }
+    ref_vec <- mat[, target_feature]
+    cand_cols <- setdiff(colnames(mat), target_feature)
+    subtitle_txt <- sprintf("Top correlations (%s) with target feature: %s", method, target_feature)
+  } else {
+    lv <- levels(class)
+    if (is.null(pattern_str) || !nzchar(trimws(pattern_str))) {
+      nums <- seq_along(lv)
+    } else {
+      parts <- trimws(unlist(strsplit(pattern_str, "[-,;\\s]+")))
+      nums <- suppressWarnings(as.numeric(parts))
+      if (length(nums) != length(lv) || any(!is.finite(nums))) {
+        stop(sprintf("Pattern must contain %d numeric values (one per class: %s), e.g. '%s'.",
+                     length(lv), paste(lv, collapse = ", "), paste(seq_along(lv), collapse = "-")))
+      }
+    }
+    if (stats::sd(nums) == 0) stop("Group pattern must not be constant (e.g. use '1-2-3' or '1-3-2').")
+    ref_vec <- nums[as.integer(class)]
+    cand_cols <- colnames(mat)
+    subtitle_txt <- sprintf("Top correlations (%s) with group trend %s across [%s]",
+                            method, paste(nums, collapse = "-"), paste(lv, collapse = " -> "))
+  }
+
+  rows <- lapply(cand_cols, function(fn) {
+    x <- mat[, fn]
+    ct <- tryCatch(suppressWarnings(stats::cor.test(x, ref_vec, method = method)), error = function(e) NULL)
+    data.frame(
+      Feature = fn,
+      Correlation = if (is.null(ct)) NA_real_ else unname(ct$estimate),
+      p.value = if (is.null(ct)) NA_real_ else ct$p.value,
+      check.names = FALSE
+    )
+  })
+  tbl <- do.call(rbind, rows)
+  tbl <- tbl[is.finite(tbl$Correlation), , drop = FALSE]
+  tbl$FDR <- stats::p.adjust(tbl$p.value, method = "BH")
+  tbl$Direction <- ifelse(tbl$Correlation >= 0, "Positive", "Negative")
+  tbl <- tbl[order(abs(tbl$Correlation), decreasing = TRUE), , drop = FALSE]
+  tbl$Correlation <- round(tbl$Correlation, 4)
+  tbl$p.value <- signif(tbl$p.value, 4)
+  tbl$FDR <- signif(tbl$FDR, 4)
+
+  top_df <- head(tbl, max(3L, as.integer(top_n)))
+  p <- ggplot2::ggplot(top_df, ggplot2::aes(x = stats::reorder(Feature, Correlation), y = Correlation, fill = Direction)) +
+    ggplot2::geom_col(width = 0.72) +
+    ggplot2::geom_hline(yintercept = 0, color = "#334E68", linewidth = 0.5) +
+    ggplot2::coord_flip(ylim = c(-1.05, 1.05)) +
+    ggplot2::scale_fill_manual(values = c("Positive" = "#D55E00", "Negative" = "#0072B2")) +
+    ggplot2::labs(
+      title = sprintf("PatternHunter (Top %d Correlated Features)", nrow(top_df)),
+      subtitle = subtitle_txt,
+      x = NULL,
+      y = sprintf("Correlation (%s r)", method),
+      fill = NULL
+    ) +
+    theme_omics()
+
+  list(table = tbl, plot = p, mode = mode, subtitle = subtitle_txt)
+}

@@ -1,0 +1,395 @@
+{
+  "license": "MIT",
+  "version": "1.1.0",
+  "description": "Curated open-access canonical human metabolic and proteomic pathway definitions with internal reaction/signaling edges for offline teaching Enrichment, Pathway Topology Impact, and Network Analysis.",
+  "synonyms": {
+    "2-oxoglutarate": "alpha_ketoglutarate",
+    "a-kg": "alpha_ketoglutarate",
+    "akg": "alpha_ketoglutarate",
+    "alpha-ketoglutarate": "alpha_ketoglutarate",
+    "3-hydroxybutyrate": "beta_hydroxybutyrate",
+    "bhb": "beta_hydroxybutyrate",
+    "beta-hydroxybutyrate": "beta_hydroxybutyrate",
+    "lactic_acid": "lactate",
+    "pyruvic_acid": "pyruvate",
+    "citric_acid": "citrate",
+    "succinic_acid": "succinate",
+    "fumaric_acid": "fumarate",
+    "malic_acid": "malate",
+    "acetic_acid": "acetate",
+    "trimethylamine_n_oxide": "tmao",
+    "kim1": "havcr1",
+    "kim-1": "havcr1",
+    "ngal": "lcn2",
+    "cystatin_c": "cst3",
+    "uromodulin": "umod",
+    "albumin": "alb",
+    "mcp1": "ccl2",
+    "mcp-1": "ccl2"
+  },
+  "pathways": [
+    {
+      "id": "MET01",
+      "name": "Glycolysis & Pyruvate Fermentation",
+      "domain": "metabolomics",
+      "category": "Central Carbon Metabolism",
+      "members": ["Glucose", "Pyruvate", "Lactate", "Alanine", "Acetate"],
+      "edges": [
+        ["Glucose", "Pyruvate"],
+        ["Pyruvate", "Lactate"],
+        ["Pyruvate", "Alanine"],
+        ["Pyruvate", "Acetate"]
+      ]
+    },
+    {
+      "id": "MET02",
+      "name": "Citrate Cycle (TCA Cycle)",
+      "domain": "metabolomics",
+      "category": "Central Carbon Metabolism",
+      "members": ["Pyruvate", "Citrate", "Alpha_Ketoglutarate", "Succinate", "Fumarate", "Malate", "Glutamate"],
+      "edges": [
+        ["Pyruvate", "Citrate"],
+        ["Citrate", "Alpha_Ketoglutarate"],
+        ["Alpha_Ketoglutarate", "Succinate"],
+        ["Succinate", "Fumarate"],
+        ["Fumarate", "Malate"],
+        ["Malate", "Citrate"],
+        ["Glutamate", "Alpha_Ketoglutarate"]
+      ]
+    },
+    {
+      "id": "MET03",
+      "name": "Branched-Chain Amino Acid (BCAA) Metabolism",
+      "domain": "metabolomics",
+      "category": "Amino Acid Metabolism",
+      "members": ["Valine", "Leucine", "Isoleucine", "Alpha_Ketoglutarate", "Glutamate", "Alanine", "Pyruvate", "Succinate"],
+      "edges": [
+        ["Valine", "Glutamate"],
+        ["Leucine", "Glutamate"],
+        ["Isoleucine", "Glutamate"],
+        ["Alpha_Ketoglutarate", "Glutamate"],
+        ["Glutamate", "Alanine"],
+        ["Alanine", "Pyruvate"],
+        ["Valine", "Succinate"],
+        ["Isoleucine", "Succinate"]
+      ]
+    },
+    {
+      "id": "MET04",
+      "name": "Glutamine & Glutamate Metabolism",
+      "domain": "metabolomics",
+      "category": "Amino Acid Metabolism",
+      "members": ["Glutamine", "Glutamate", "Alpha_Ketoglutarate", "Alanine", "Pyruvate", "Succinate"],
+      "edges": [
+        ["Glutamine", "Glutamate"],
+        ["Glutamate", "Alpha_Ketoglutarate"],
+        ["Alpha_Ketoglutarate", "Succinate"],
+        ["Glutamate", "Alanine"],
+        ["Alanine", "Pyruvate"]
+      ]
+    },
+    {
+      "id": "MET05",
+      "name": "Glycine, Serine & One-Carbon Metabolism",
+      "domain": "metabolomics",
+      "category": "Amino Acid Metabolism",
+      "members": ["Glycine", "Serine", "Choline", "Betaine", "Pyruvate", "Creatinine"],
+      "edges": [
+        ["Choline", "Betaine"],
+        ["Betaine", "Glycine"],
+        ["Glycine", "Serine"],
+        ["Serine", "Pyruvate"],
+        ["Glycine", "Creatinine"]
+      ]
+    },
+    {
+      "id": "MET06",
+      "name": "Urea Cycle & Nitrogen Excretion",
+      "domain": "metabolomics",
+      "category": "Nitrogen & Renal Metabolism",
+      "members": ["Urea", "Creatinine", "Uric_Acid", "Glutamine", "Glutamate", "Fumarate", "Alanine"],
+      "edges": [
+        ["Glutamine", "Glutamate"],
+        ["Glutamate", "Urea"],
+        ["Alanine", "Urea"],
+        ["Fumarate", "Urea"],
+        ["Urea", "Creatinine"],
+        ["Urea", "Uric_Acid"]
+      ]
+    },
+    {
+      "id": "MET07",
+      "name": "Choline, Betaine & Gut-Microbiota TMAO Axis",
+      "domain": "metabolomics",
+      "category": "Microbiome-Host Co-Metabolism",
+      "members": ["Choline", "Betaine", "TMAO", "Glycine", "Serine"],
+      "edges": [
+        ["Choline", "TMAO"],
+        ["Choline", "Betaine"],
+        ["Betaine", "Glycine"],
+        ["Glycine", "Serine"]
+      ]
+    },
+    {
+      "id": "MET08",
+      "name": "Ketone Body Synthesis & Utilization",
+      "domain": "metabolomics",
+      "category": "Lipid & Energy Metabolism",
+      "members": ["Beta_Hydroxybutyrate", "Acetoacetate", "Acetate", "Acetylcarnitine", "Pyruvate", "Citrate"],
+      "edges": [
+        ["Acetylcarnitine", "Acetoacetate"],
+        ["Acetoacetate", "Beta_Hydroxybutyrate"],
+        ["Acetate", "Acetoacetate"],
+        ["Pyruvate", "Citrate"],
+        ["Acetoacetate", "Citrate"]
+      ]
+    },
+    {
+      "id": "MET09",
+      "name": "Fatty Acid Beta-Oxidation & Acylcarnitine Transport",
+      "domain": "metabolomics",
+      "category": "Lipid & Energy Metabolism",
+      "members": ["Palmitoylcarnitine", "Acetylcarnitine", "Beta_Hydroxybutyrate", "Acetoacetate", "Acetate", "Citrate"],
+      "edges": [
+        ["Palmitoylcarnitine", "Acetylcarnitine"],
+        ["Acetylcarnitine", "Citrate"],
+        ["Acetylcarnitine", "Acetoacetate"],
+        ["Acetoacetate", "Beta_Hydroxybutyrate"],
+        ["Acetylcarnitine", "Acetate"]
+      ]
+    },
+    {
+      "id": "MET10",
+      "name": "Tryptophan-Kynurenine Immunometabolic Pathway",
+      "domain": "metabolomics",
+      "category": "Immunometabolism",
+      "members": ["Kynurenine", "Tryptophan", "Glutamate", "Alpha_Ketoglutarate", "Alanine", "Pyruvate"],
+      "edges": [
+        ["Tryptophan", "Kynurenine"],
+        ["Kynurenine", "Alanine"],
+        ["Alanine", "Pyruvate"],
+        ["Kynurenine", "Alpha_Ketoglutarate"],
+        ["Alpha_Ketoglutarate", "Glutamate"]
+      ]
+    },
+    {
+      "id": "MET11",
+      "name": "Cori & Glucose-Alanine Cycle",
+      "domain": "metabolomics",
+      "category": "Central Carbon Metabolism",
+      "members": ["Glucose", "Pyruvate", "Lactate", "Alanine", "Malate", "Glutamate"],
+      "edges": [
+        ["Glucose", "Pyruvate"],
+        ["Pyruvate", "Lactate"],
+        ["Lactate", "Glucose"],
+        ["Pyruvate", "Alanine"],
+        ["Alanine", "Glutamate"],
+        ["Malate", "Pyruvate"]
+      ]
+    },
+    {
+      "id": "MET12",
+      "name": "Alanine, Aspartate & Glutamate Metabolism",
+      "domain": "metabolomics",
+      "category": "Amino Acid Metabolism",
+      "members": ["Alanine", "Glutamate", "Glutamine", "Pyruvate", "Fumarate", "Alpha_Ketoglutarate", "Succinate"],
+      "edges": [
+        ["Alanine", "Pyruvate"],
+        ["Glutamine", "Glutamate"],
+        ["Glutamate", "Alpha_Ketoglutarate"],
+        ["Alpha_Ketoglutarate", "Succinate"],
+        ["Succinate", "Fumarate"]
+      ]
+    },
+    {
+      "id": "PRO01",
+      "name": "Acute Phase & Systemic Inflammation",
+      "domain": "proteomics",
+      "category": "Immune & Inflammatory Response",
+      "members": ["CRP", "SAA1", "HP", "ORM1", "ORM2", "SERPINA1", "FGA", "FGB", "FGG", "A2M", "IL6ST", "ALB", "TF", "TTR"],
+      "edges": [
+        ["IL6ST", "CRP"],
+        ["IL6ST", "SAA1"],
+        ["IL6ST", "HP"],
+        ["IL6ST", "ORM1"],
+        ["IL6ST", "ORM2"],
+        ["IL6ST", "SERPINA1"],
+        ["IL6ST", "FGA"],
+        ["FGA", "FGB"],
+        ["FGB", "FGG"],
+        ["IL6ST", "ALB"],
+        ["IL6ST", "TTR"],
+        ["IL6ST", "TF"],
+        ["SERPINA1", "A2M"]
+      ]
+    },
+    {
+      "id": "PRO02",
+      "name": "Renal Tubular Injury & Cell-Cycle Arrest",
+      "domain": "proteomics",
+      "category": "Organ Injury & Biomarkers",
+      "members": ["LCN2", "HAVCR1", "IGFBP7", "TIMP2", "CST3", "UMOD", "CLU", "RBP4", "SPP1", "ALB"],
+      "edges": [
+        ["HAVCR1", "LCN2"],
+        ["IGFBP7", "TIMP2"],
+        ["HAVCR1", "SPP1"],
+        ["LCN2", "CLU"],
+        ["UMOD", "CST3"],
+        ["ALB", "RBP4"],
+        ["TIMP2", "SPP1"]
+      ]
+    },
+    {
+      "id": "PRO03",
+      "name": "Extracellular Matrix Remodeling & Fibrosis",
+      "domain": "proteomics",
+      "category": "Fibrosis & Tissue Remodeling",
+      "members": ["COL1A1", "COL3A1", "FN1", "TGFBI", "SPP1", "MMP9", "MMP2", "TIMP2", "A2M"],
+      "edges": [
+        ["TGFBI", "COL1A1"],
+        ["TGFBI", "COL3A1"],
+        ["TGFBI", "FN1"],
+        ["SPP1", "MMP9"],
+        ["MMP9", "COL1A1"],
+        ["MMP2", "COL3A1"],
+        ["TIMP2", "MMP2"],
+        ["TIMP2", "MMP9"],
+        ["A2M", "MMP9"]
+      ]
+    },
+    {
+      "id": "PRO04",
+      "name": "Endothelial Activation & Leukocyte Recruitment",
+      "domain": "proteomics",
+      "category": "Vascular Biology",
+      "members": ["VCAM1", "ICAM1", "CCL2", "MMP9", "SPP1", "CRP", "IL6ST", "TNFRSF1A", "TNFRSF1B"],
+      "edges": [
+        ["TNFRSF1A", "VCAM1"],
+        ["TNFRSF1A", "ICAM1"],
+        ["TNFRSF1A", "CCL2"],
+        ["TNFRSF1B", "CCL2"],
+        ["CRP", "ICAM1"],
+        ["CRP", "VCAM1"],
+        ["CCL2", "MMP9"],
+        ["SPP1", "VCAM1"],
+        ["IL6ST", "CCL2"]
+      ]
+    },
+    {
+      "id": "PRO05",
+      "name": "TNF & Pro-Inflammatory Cytokine Signaling",
+      "domain": "proteomics",
+      "category": "Immune & Inflammatory Response",
+      "members": ["TNFRSF1A", "TNFRSF1B", "IL6ST", "CCL2", "ICAM1", "VCAM1", "CRP", "SAA1", "LCN2"],
+      "edges": [
+        ["TNFRSF1A", "CCL2"],
+        ["TNFRSF1A", "IL6ST"],
+        ["TNFRSF1B", "IL6ST"],
+        ["IL6ST", "CRP"],
+        ["IL6ST", "SAA1"],
+        ["TNFRSF1A", "LCN2"],
+        ["CCL2", "ICAM1"],
+        ["CCL2", "VCAM1"]
+      ]
+    },
+    {
+      "id": "PRO06",
+      "name": "Complement Cascade",
+      "domain": "proteomics",
+      "category": "Innate Immunity",
+      "members": ["C3", "C4A", "CFB", "CFH", "CLU", "CRP", "A2M"],
+      "edges": [
+        ["CRP", "C4A"],
+        ["C4A", "C3"],
+        ["CFB", "C3"],
+        ["CFH", "C3"],
+        ["C3", "CLU"],
+        ["A2M", "C3"]
+      ]
+    },
+    {
+      "id": "PRO07",
+      "name": "Coagulation & Fibrinolysis Cascade",
+      "domain": "proteomics",
+      "category": "Hemostasis",
+      "members": ["FGA", "FGB", "FGG", "PLG", "SERPINC1", "A2M", "SERPINA1"],
+      "edges": [
+        ["FGA", "FGB"],
+        ["FGB", "FGG"],
+        ["PLG", "FGA"],
+        ["SERPINC1", "PLG"],
+        ["A2M", "PLG"],
+        ["SERPINA1", "PLG"]
+      ]
+    },
+    {
+      "id": "PRO08",
+      "name": "Lipoprotein Transport & Reverse Cholesterol",
+      "domain": "proteomics",
+      "category": "Lipid Transport",
+      "members": ["APOA1", "APOB", "ALB", "SAA1", "CLU", "RBP4", "TTR", "GC"],
+      "edges": [
+        ["APOA1", "CLU"],
+        ["APOA1", "SAA1"],
+        ["APOB", "ALB"],
+        ["TTR", "RBP4"],
+        ["ALB", "GC"]
+      ]
+    },
+    {
+      "id": "PRO09",
+      "name": "Oxidative Stress & Antioxidant Defense",
+      "domain": "proteomics",
+      "category": "Redox Homeostasis",
+      "members": ["SOD1", "CAT", "PRDX1", "CP", "HP", "HPX", "TF", "ALB", "GSN"],
+      "edges": [
+        ["SOD1", "CAT"],
+        ["SOD1", "PRDX1"],
+        ["HP", "HPX"],
+        ["CP", "TF"],
+        ["HPX", "TF"],
+        ["ALB", "GSN"]
+      ]
+    },
+    {
+      "id": "PRO10",
+      "name": "Glycolytic Enzyme Module",
+      "domain": "proteomics",
+      "category": "Central Carbon Metabolism",
+      "members": ["LDHA", "PKM", "ENO1", "GAPDH", "ACTB"],
+      "edges": [
+        ["GAPDH", "ENO1"],
+        ["ENO1", "PKM"],
+        ["PKM", "LDHA"],
+        ["GAPDH", "ACTB"]
+      ]
+    },
+    {
+      "id": "PRO11",
+      "name": "Heme Scavenging & Iron Homeostasis",
+      "domain": "proteomics",
+      "category": "Redox Homeostasis",
+      "members": ["HP", "HPX", "TF", "CP", "ALB", "LCN2"],
+      "edges": [
+        ["HP", "HPX"],
+        ["HPX", "ALB"],
+        ["CP", "TF"],
+        ["LCN2", "TF"]
+      ]
+    },
+    {
+      "id": "PRO12",
+      "name": "Cytoskeletal & Adhesion Remodeling",
+      "domain": "proteomics",
+      "category": "Cell Structure",
+      "members": ["ACTB", "GSN", "FN1", "TGFBI", "VCAM1", "ICAM1"],
+      "edges": [
+        ["GSN", "ACTB"],
+        ["FN1", "ACTB"],
+        ["TGFBI", "FN1"],
+        ["ICAM1", "ACTB"],
+        ["VCAM1", "ACTB"]
+      ]
+    }
+  ]
+}

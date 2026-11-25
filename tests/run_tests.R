@@ -271,5 +271,114 @@ run_test("Shiny app.R parses and builds valid shiny.appobj cleanly", {
   assert_true(inherits(app_obj, "shiny.appobj"), "app.R must return a shiny.appobj")
 })
 
+# ---------------------------------------------------------------------------
+# 7. New v1.1.0 Stats, Chemometrics & Biomarker Explorer (MetaboAnalyst parity)
+# ---------------------------------------------------------------------------
+run_test("Correlation Heatmap & PatternHunter (feature target & 1-2-3 trend)", {
+  chk3 <- read_omics_table("data/example_metabolomics_3groups.csv", omics_type = "metabolomics_linear")
+  nr3 <- normalize_dataset(chk3$data, row_norm = "median", trans_norm = "log2", scale_norm = "auto")
+  ch <- run_correlation_heatmap(nr3$norm, method = "spearman", target = "features", top_n = 20)
+  assert_true(nrow(ch$matrix) == 20 && inherits(ch$plot, "ggplot"))
+
+  ph_feat <- run_pattern_hunter(nr3$norm, chk3$class, mode = "feature", target_feature = "Lactate", method = "spearman", top_n = 10)
+  assert_true(nrow(ph_feat$table) == ncol(nr3$norm) - 1L && inherits(ph_feat$plot, "ggplot"))
+
+  ph_trend <- run_pattern_hunter(nr3$norm, chk3$class, mode = "trend", pattern_str = "1-2-3", method = "spearman", top_n = 12)
+  assert_true(nrow(ph_trend$table) == ncol(nr3$norm) && max(abs(ph_trend$table$Correlation)) > 0.5)
+})
+
+run_test("Random Forest (OOB error, confusion & MDA) and K-Means / Sample Dendrogram", {
+  chk <- read_omics_table("data/example_metabolomics_2groups.csv", omics_type = "metabolomics_linear")
+  nr <- normalize_dataset(chk$data, row_norm = "pqn", trans_norm = "log2", scale_norm = "auto")
+  rf <- run_random_forest(nr$norm, chk$class, ntree = 200L, top_n = 15L)
+  assert_true(rf$oob_accuracy > 0.75, sprintf("Expected RF OOB accuracy > 0.75, got %.3f", rf$oob_accuracy))
+  assert_true(inherits(rf$oob_plot, "ggplot") && inherits(rf$importance_plot, "ggplot"))
+
+  cl <- run_sample_clustering(nr$norm, chk$class, k_clusters = 2L, distance = "euclidean")
+  assert_true(nrow(cl$table) == 24 && inherits(cl$kmeans_plot, "ggplot"))
+})
+
+run_test("Multivariate ROC Explorer across K = 2..20 (Linear, PLS-DA & RF + permutations)", {
+  chk <- read_omics_table("data/example_proteomics_lfq_log2.tsv", omics_type = "proteomics_log2")
+  nr <- normalize_dataset(chk$data, row_norm = "median", trans_norm = "none", scale_norm = "none",
+                          impute_method = "minprob", is_log2_input = TRUE)
+  exp_lin <- run_roc_explorer(nr$norm, chk$class, positive_class = "Disease", negative_class = "Healthy",
+                              classifier = "linear", panel_sizes = c(2, 5, 10), n_perm = 10L)
+  assert_true(nrow(exp_lin$summary_table) == 3 && exp_lin$best_auc > 0.85)
+  assert_true(is.finite(exp_lin$perm_p) && exp_lin$perm_p <= 0.2)
+  assert_true(inherits(exp_lin$roc_multi_plot, "ggplot") && inherits(exp_lin$accuracy_plot, "ggplot"))
+
+  exp_pls <- run_roc_explorer(nr$norm, chk$class, positive_class = "Disease", negative_class = "Healthy",
+                              classifier = "plsda", panel_sizes = c(3, 6), n_perm = 0L)
+  assert_true(nrow(exp_pls$summary_table) == 2 && exp_pls$best_auc > 0.80)
+
+  exp_rf <- run_roc_explorer(nr$norm, chk$class, positive_class = "Disease", negative_class = "Healthy",
+                             classifier = "rf", panel_sizes = c(3, 6), n_perm = 0L)
+  assert_true(nrow(exp_rf$summary_table) == 2 && exp_rf$best_auc > 0.80)
+})
+
+# ---------------------------------------------------------------------------
+# 8. Functional Interpretation: Enrichment (ORA/QEA), Pathway Impact & Network
+# ---------------------------------------------------------------------------
+run_test("Enrichment Analysis (ORA & QEA) works for both Metabolomics & Proteomics + custom GMT", {
+  # Metabolomics auto-detect
+  chk_m <- read_omics_table("data/example_metabolomics_2groups.csv", omics_type = "metabolomics_linear")
+  nr_m <- normalize_dataset(chk_m$data, row_norm = "pqn", trans_norm = "log2", scale_norm = "auto")
+  v_m <- run_volcano(nr_m$norm, nr_m$fc, chk_m$class, fc_threshold = 1.4, group1 = "Treated", group2 = "Control", pval_type = "fdr")
+  enr_ora <- run_enrichment_analysis(v_m$table, mode = "ora", domain = "auto")
+  enr_qea <- run_enrichment_analysis(v_m$table, mode = "qea", domain = "auto")
+  assert_true(nrow(enr_ora$table) >= 5 && inherits(enr_ora$plot, "ggplot"))
+  assert_true(nrow(enr_qea$table) >= 5 && inherits(enr_qea$plot, "ggplot"))
+
+  # Proteomics auto-detect
+  chk_p <- read_omics_table("data/example_proteomics_lfq_log2.tsv", omics_type = "proteomics_log2")
+  nr_p <- normalize_dataset(chk_p$data, row_norm = "median", trans_norm = "none", scale_norm = "none",
+                            impute_method = "minprob", is_log2_input = TRUE)
+  v_p <- run_volcano(nr_p$norm, nr_p$fc, chk_p$class, fc_threshold = 1.5, group1 = "Disease", group2 = "Healthy",
+                     pval_type = "fdr", fc_is_log2 = TRUE)
+  enr_p <- run_enrichment_analysis(v_p$table, mode = "ora", domain = "auto")
+  assert_true(any(grepl("Acute Phase|Renal|Fibrosis", enr_p$table$Pathway)), "Expected proteomic pathways matched")
+
+  # Custom GMT upload
+  gmt_f <- tempfile(fileext = ".gmt")
+  on.exit(unlink(gmt_f), add = TRUE)
+  writeLines(c(
+    "Custom_Inflam\tDemo\tCRP\tSAA1\tLCN2\tHP\tALB",
+    "Custom_Matrix\tDemo\tCOL1A1\tCOL3A1\tFN1\tSPP1"
+  ), gmt_f)
+  ckb <- parse_custom_pathway_file(gmt_f, "custom.gmt")
+  enr_c <- run_enrichment_analysis(v_p$table, mode = "ora", custom_kb = ckb)
+  assert_true(nrow(enr_c$table) == 2)
+})
+
+run_test("Pathway Topology Analysis (Impact Bubble Plot) & Network Analysis (Bipartite + Correlation)", {
+  chk_p <- read_omics_table("data/example_proteomics_lfq_log2.tsv", omics_type = "proteomics_log2")
+  nr_p <- normalize_dataset(chk_p$data, row_norm = "median", trans_norm = "none", scale_norm = "none",
+                            impute_method = "minprob", is_log2_input = TRUE)
+  v_p <- run_volcano(nr_p$norm, nr_p$fc, chk_p$class, fc_threshold = 1.5, group1 = "Disease", group2 = "Healthy",
+                     pval_type = "fdr", fc_is_log2 = TRUE)
+
+  pw_b <- run_pathway_analysis(v_p$table, enrichment_mode = "ora", topology_metric = "betweenness", domain = "auto")
+  pw_d <- run_pathway_analysis(v_p$table, enrichment_mode = "qea", topology_metric = "degree", domain = "auto")
+  assert_true(all(pw_b$table$PathwayImpact >= 0 & pw_b$table$PathwayImpact <= 1))
+  assert_true(max(pw_b$table$PathwayImpact) > 0.2 && inherits(pw_b$plot, "ggplot"))
+  assert_true(inherits(pw_d$plot, "ggplot"))
+
+  net_bp <- run_network_analysis(nr_p$norm, v_p$table, network_type = "bipartite_pathway", top_pathways = 6L)
+  net_co <- run_network_analysis(nr_p$norm, v_p$table, network_type = "correlation", cor_method = "spearman", cor_threshold = 0.65)
+  assert_true(nrow(net_bp$nodes) >= 10 && nrow(net_bp$edges) >= 10 && inherits(net_bp$plot, "ggplot"))
+  assert_true(nrow(net_co$nodes) >= 5 && nrow(net_co$edges) >= 5 && inherits(net_co$plot, "ggplot"))
+  assert_true(nrow(net_bp$vis_nodes) == nrow(net_bp$nodes))
+
+  # Causal tool interchange export (compatible with PathCraft / IPA / Cytoscape)
+  ce <- build_causal_export_table(v_p$table)
+  assert_true(all(c("Feature", "log2FC", "p_value", "FDR", "Direction") %in% colnames(ce)))
+
+  # Full HTML report including Enrichment, Pathway & Network sections
+  html_full <- generate_html_report(chk_p, nr_p, volcano_res = v_p, enrichment_res = run_enrichment_analysis(v_p$table, "ora"),
+                                    pathway_res = pw_b, network_res = net_bp)
+  assert_true(grepl("Pathway Topology", html_full, fixed = TRUE) && grepl("Network Analysis", html_full, fixed = TRUE))
+})
+
 cat(sprintf("\n=== SUMMARY: %d passed, %d failed ===\n", passed, failed))
 if (failed > 0L) quit(status = 1L)
