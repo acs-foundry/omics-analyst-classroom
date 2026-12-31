@@ -1,0 +1,23 @@
+id: roc_multivariate
+version: 0.1.0
+title: Multivariate ROC curve explorer (Monte-Carlo cross validation)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [pROC, randomForest, e1071, ropls, stats, ggplot2]
+params:
+  type: object
+  additionalProperties: false
+  required: [block, group_a, group_b]
+  properties:
+    block: {type: string}
+    group_a: {type: string}
+    group_b: {type: string}
+    classifier: {type: string, enum: [logistic, rf, svm, plsda], default: rf}
+    sizes: {type: array, items: {type: integer}, default: [2, 3, 5, 10, 20, 50]}
+    runs: {type: integer, minimum: 5, maximum: 500, default: 50, description: Particiones de Monte Carlo}
+    test_fraction: {type: number, minimum: 0.1, maximum: 0.5, default: 0.33}
+outputs:
+  - {name: models, type: table, columns: [model, n_features, auc, ci_lo, ci_hi]}
+  - {name: curves, type: table, columns: [model, fpr, tpr]}
+  - {name: selection, type: table, columns: [feature_id, frequency, rank]}
+citations:
+  - "Xia J et al. Metabolomics 2013;9:280-99 (ROC en metabolómica)"

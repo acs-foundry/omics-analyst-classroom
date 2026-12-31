@@ -1,0 +1,21 @@
+id: random_forest
+version: 0.1.0
+title: Random Forest classification
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [randomForest, ggplot2, patchwork]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    ntree: {type: integer, minimum: 50, maximum: 5000, default: 500}
+    mtry: {type: integer, minimum: 0, maximum: 1000, default: 0, description: Variables por división (0 = raíz del número de features)}
+    exclude_groups: {type: array, items: {type: string}, default: [QC, BLANK]}
+outputs:
+  - {name: importance, type: table}
+  - {name: confusion, type: table, columns: [observed, predicted, n]}
+  - {name: oob, type: table, columns: [trees, class, error]}
+  - {name: summary, type: table, columns: [oob_error, n_samples, n_features]}
+citations:
+  - "Breiman L. Mach Learn 2001;45:5-32 (Random Forest)"

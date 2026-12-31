@@ -1,0 +1,40 @@
+id: missing_values
+version: 0.2.0
+title: Missing value estimation
+layers: [proteomica, metabolomica]
+packages: [impute, pcaMethods, imputeLCMD, stats]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    zeros_as_missing:
+      type: boolean
+      default: true
+      description: Los ceros y valores negativos se tratan como faltantes
+    remove_pct:
+      type: number
+      minimum: 0
+      maximum: 100
+      default: 50
+      description: Step 1 - quitar features con más de este % de faltantes (100 = no quitar)
+    group_min_fraction:
+      type: number
+      minimum: 0
+      maximum: 1
+      default: 0
+      description: Además, exigir esta fracción de valores presentes en cada grupo (0 = no; 0.67 = 2/3 por grupo)
+    method:
+      type: string
+      enum: [none, lod, min, mean, median, exclude, knn_feature, knn_sample, ppca, bpca, svd, qrilc, minprob]
+      default: lod
+      description: Step 2 - cómo estimar los faltantes restantes
+outputs:
+  - {name: missing, type: table, columns: [feature_id, n_missing, pct_missing, removed]}
+preconditions:
+  - {level: block, rule: "se aplica sobre datos sin transformar (antes de la normalización), como en MetaboAnalyst"}
+citations:
+  - "Troyanskaya O et al. Bioinformatics 2001;17:520-5 (KNN)"
+  - "Stacklies W et al. Bioinformatics 2007;23:1164-7 (pcaMethods: PPCA, BPCA, SVD)"
+  - "Lazar C et al. J Proteome Res 2016;15:1116-25 (QRILC, MinProb)"

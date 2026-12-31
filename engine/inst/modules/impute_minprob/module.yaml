@@ -1,0 +1,16 @@
+id: impute_minprob
+version: 0.1.0
+title: Imputación MinProb (faltantes por debajo del límite de detección)
+layers: [proteomica, metabolomica]
+packages: [stats]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    q: {type: number, exclusiveMinimum: 0, maximum: 0.5, default: 0.01}
+    tune_sigma: {type: number, exclusiveMinimum: 0, default: 1}
+outputs:
+  - {name: imputed, type: table, columns: [sample_id, n_imputed]}
+citations: ["Lazar C et al. J Proteome Res 2016;15:1116-25 (imputeLCMD, MinProb)"]

@@ -1,0 +1,40 @@
+id: heatmap
+version: 0.2.0
+title: Heatmap (hierarchical clustering of samples and features)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [stats, ComplexHeatmap, circlize, grid, ropls]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    top_n: {type: integer, minimum: 5, maximum: 2000, default: 50, description: Features incluidas}
+    rank_by:
+      type: string
+      enum: [anova, ttest, plsda_vip, logfc, iqr, variance]
+      default: anova
+      description: Criterio de seleccion de features (ANOVA, t-test, PLS-DA VIP, |logFC|, IQR o varianza)
+    distance: {type: string, enum: [euclidean, pearson, spearman], default: euclidean}
+    method: {type: string, enum: [ward.D2, average, complete, single], default: ward.D2}
+    scale_rows: {type: boolean, default: true, description: Escalar cada feature (z-score) antes de pintar}
+    cluster_rows: {type: boolean, default: true, description: Agrupar features jerarquicamente}
+    cluster_samples: {type: boolean, default: true, description: Agrupar muestras jerarquicamente}
+    show_dendrograms: {type: boolean, default: true, description: Mostrar dendrogramas en ComplexHeatmap}
+    group_averages: {type: boolean, default: false, description: Promediar por grupo (estilo MetaboAnalyst)}
+    palette:
+      type: string
+      enum: [rdbu, bwm, viridis, bluered, cividis]
+      default: rdbu
+      description: Paleta de color divergente o secuencial
+    annotation_cols:
+      type: array
+      items: {type: string}
+      default: []
+      description: Columnas adicionales del diseno para anotar en la parte superior
+    exclude_groups: {type: array, items: {type: string}, default: [QC, BLANK]}
+outputs:
+  - {name: heatmap, type: table, columns: [feature_id, sample_id, group, value, row_order, col_order]}
+  - {name: features, type: table, columns: [feature_id, rank, rank_metric, score, row_order]}
+citations:
+  - "Gu Z et al. Bioinformatics 2016;32:2847-9 (ComplexHeatmap)"

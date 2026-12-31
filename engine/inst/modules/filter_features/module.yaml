@@ -1,0 +1,40 @@
+id: filter_features
+version: 0.2.0
+title: Data filtering (QC-RSD, variance and abundance)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [stats]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    qc_rsd:
+      type: number
+      minimum: 0
+      maximum: 100
+      default: 25
+      description: Quita features con RSD (%) en las QC mayor que este valor (solo si hay QC; 100 = no filtrar)
+    qc_group: {type: string, default: QC, description: Nombre del grupo de las QC}
+    min_peptides:
+      type: integer
+      minimum: 0
+      maximum: 50
+      default: 0
+      description: Quita proteínas con menos péptidos (0 = no; necesita la columna n_peptides)
+    filter_by:
+      type: string
+      enum: [none, iqr, sd, mad, rsd, nrsd, mean, median]
+      default: iqr
+      description: Variance or abundance filter (IQR, SD, MAD, RSD, RSD no paramétrico, media o mediana)
+    filter_pct:
+      type: number
+      minimum: -1
+      maximum: 90
+      default: -1
+      description: '% de features con menor valor que se quitan (-1 = automático según el tamaño, como MetaboAnalyst)'
+outputs:
+  - {name: filter, type: table, columns: [feature_id, qc_rsd, score, removed_by]}
+citations:
+  - "Hackstadt AJ, Hess AM. BMC Bioinformatics 2009;10:11 (filtrado por varianza)"
+  - "Broadhurst D et al. Metabolomics 2018;14:72 (RSD en QC)"

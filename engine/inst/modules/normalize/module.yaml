@@ -1,0 +1,49 @@
+id: normalize
+version: 0.3.0
+title: Normalization (sample normalization, data transformation, data scaling)
+layers: [proteomica, metabolomica]
+packages: [stats, preprocessCore]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    sample_norm:
+      type: string
+      enum: [none, sum, median, median_log, ref_sample, pqn, pqn_group, ref_feature, quantile]
+      default: none
+      description: Sample normalization (antes de transformar)
+    reference:
+      type: string
+      enum: [complete, all]
+      default: complete
+      description: Features usadas para la suma o la mediana de cada muestra
+    ref_sample: {type: string, default: "", description: Muestra de referencia (ref_sample y pqn)}
+    ref_group: {type: string, default: "", description: Grupo de referencia (pqn_group; p. ej. QC)}
+    ref_feature: {type: string, default: "", description: Feature de referencia (p. ej. un estándar interno)}
+    transform:
+      type: string
+      enum: [none, log2, log10, sqrt, cube_root]
+      default: log2
+      description: Data transformation
+    scaling:
+      type: string
+      enum: [none, mean_center, auto, pareto, range]
+      default: none
+      description: Data scaling (por feature)
+    force:
+      type: boolean
+      default: false
+      description: Permite normalizar un bloque que ya viene normalized (regla 9)
+outputs:
+  - {name: factors, type: table, columns: [sample_id, factor]}
+  - {name: sample_boxes, type: table, columns: [sample_id, stage, q0, q25, q50, q75, q100]}
+  - {name: density, type: table, columns: [stage, x, y]}
+preconditions:
+  - {level: block, rule: "un bloque normalized solo con force (regla 9)"}
+  - {level: block, rule: "no se reaplica una transformación log (regla 10)"}
+citations:
+  - "Dieterle F et al. Anal Chem 2006;78:4281-90 (PQN)"
+  - "Bolstad BM et al. Bioinformatics 2003;19:185-93 (quantile)"
+  - "van den Berg RA et al. BMC Genomics 2006;7:142 (centrado, autoescalado, Pareto y range)"

@@ -1,0 +1,39 @@
+id: pathway_topology
+version: 0.1.0
+title: Pathway analysis with topology (over-representation + centrality impact, PathCraft KB)
+layers: [proteomica, transcriptomica, metabolomica]
+packages: [DBI, RSQLite, igraph, ggplot2]
+uses_kb: true
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    from: {type: string, default: ""}
+    contrast: {type: string, default: ""}
+    ambiguous: {type: string, enum: [drop, keep_first, expand], default: drop}
+    fdr: {type: number, exclusiveMinimum: 0, maximum: 1, default: 0.05}
+    collections:
+      type: array
+      items: {type: string}
+      default: [Reactome]
+    databases:
+      type: array
+      items: {type: string}
+      default: [STRING-Physical, OmniPath, Human-GEM, RaMP-Rhea]
+      description: "Interacciones con las que se construye el grafo de cada v\u00eda"
+    centrality: {type: string, enum: [betweenness, degree], default: betweenness}
+    min_size: {type: integer, minimum: 2, default: 5}
+    max_size: {type: integer, minimum: 5, default: 500}
+    top_n: {type: integer, minimum: 5, maximum: 50, default: 15}
+outputs:
+  - name: topology
+    type: table
+    columns: [source_db, pathway_id, name, size, overlap, expected, p, q, impact, members]
+preconditions:
+  - {level: warn, rule: "necesita un diferencial y un ID mapping antes"}
+  - {level: warn, rule: "impacto = suma de la centralidad relativa de los significativos / suma de la v\u00eda (grafo no dirigido de sus miembros)"}
+citations:
+  - "Xia J, Wishart DS. Bioinformatics 2010;26:2342-4 (MetPA: pathway topology)"
+  - "Aittokallio T, Schwikowski B. Brief Bioinform 2006;7:243-55 (centrality)"

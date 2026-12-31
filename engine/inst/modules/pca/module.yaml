@@ -1,0 +1,36 @@
+id: pca
+version: 0.2.0
+title: Principal Component Analysis (PCA)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [stats, ggplot2, ggrepel, patchwork, vegan, grid]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    n_pcs: {type: integer, minimum: 2, maximum: 10, default: 5}
+    top_loadings:
+      type: integer
+      minimum: 3
+      maximum: 50
+      default: 15
+      description: Numero de variables destacadas en el biplot y grafico de loadings
+    show_ellipses: {type: boolean, default: true, description: Mostrar elipses de confianza del 95 por ciento}
+    show_labels: {type: boolean, default: false, description: Etiquetar muestras (oculto en proyectos clinicos)}
+    run_permanova:
+      type: boolean
+      default: true
+      description: Calcular PERMANOVA global y por pares (estilo MetaboAnalyst 6.0)
+    exclude_groups:
+      type: array
+      items: {type: string}
+      default: [BLANK]
+      description: Las QC se dejan para ver su agrupamiento
+outputs:
+  - {name: scores, type: table}
+  - {name: loadings, type: table}
+  - {name: variance, type: table, columns: [pc, var_pct, cum_pct]}
+  - {name: permanova, type: table, columns: [comparison, F_model, R2, p_value, q_value, n_samples]}
+citations:
+  - "Oksanen J et al. vegan: Community Ecology Package (PERMANOVA adonis2)"

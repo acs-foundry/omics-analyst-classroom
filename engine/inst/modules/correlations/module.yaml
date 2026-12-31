@@ -1,0 +1,18 @@
+id: correlations
+version: 0.1.0
+title: Correlation analysis (heatmap)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [stats, ggplot2]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    target: {type: string, enum: [features, samples], default: features}
+    method: {type: string, enum: [pearson, spearman, kendall], default: pearson}
+    top_n: {type: integer, minimum: 2, maximum: 500, default: 100, description: Features más variables (IQR) incluidas}
+    exclude_groups: {type: array, items: {type: string}, default: [QC, BLANK]}
+outputs:
+  - {name: correlation, type: table, columns: [feature_id, other, r, order_i, order_j]}
+citations: []

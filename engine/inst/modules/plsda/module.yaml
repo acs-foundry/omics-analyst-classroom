@@ -1,0 +1,32 @@
+id: plsda
+version: 0.2.0
+title: Partial Least Squares - Discriminant Analysis (PLS-DA)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [ropls, ggplot2, ggrepel, patchwork]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    n_comp: {type: integer, minimum: 1, maximum: 10, default: 2}
+    cv_segments: {type: integer, minimum: 2, maximum: 20, default: 7, description: Segmentos de validacion cruzada}
+    permutations: {type: integer, minimum: 0, maximum: 2000, default: 1000}
+    vip_top_n: {type: integer, minimum: 5, maximum: 50, default: 15, description: Top features en el grafico VIP}
+    vip_threshold: {type: number, minimum: 0, maximum: 5, default: 1.0, description: Linea de corte VIP}
+    show_ellipses: {type: boolean, default: true}
+    show_labels: {type: boolean, default: false}
+    group_a: {type: string, default: "", description: Opcional subconjunto de dos grupos (A)}
+    group_b: {type: string, default: "", description: Opcional subconjunto de dos grupos (B)}
+    exclude_groups: {type: array, items: {type: string}, default: [QC, BLANK]}
+outputs:
+  - {name: scores, type: table}
+  - {name: loadings, type: table}
+  - {name: vip, type: table}
+  - {name: summary, type: table, columns: [R2X, R2Y, Q2, pR2Y, pQ2, n_comp, n_ortho, r2x_pred, r2x_ortho]}
+  - {name: cv_perf, type: table}
+  - {name: permutations, type: table, columns: [sim, R2Y, Q2]}
+preconditions:
+  - {level: warn, rule: "menos de 100 permutaciones (regla 15)"}
+citations:
+  - "Thevenot EA et al. J Proteome Res 2015;14:3322-35 (ropls)"

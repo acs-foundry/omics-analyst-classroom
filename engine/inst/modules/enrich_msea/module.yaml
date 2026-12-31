@@ -1,0 +1,39 @@
+id: enrich_msea
+version: 0.1.0
+title: Metabolite set enrichment analysis (MSEA, over-representation) with the PathCraft KB
+layers: [metabolomica]
+packages: [DBI, RSQLite, ggplot2]
+uses_kb: true
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    from: {type: string, default: "", description: "Paso del diferencial (vac\u00edo = el \u00faltimo antes de este)"}
+    contrast: {type: string, default: "", description: "Contraste (vac\u00edo = el primero)"}
+    ambiguous: {type: string, enum: [drop, keep_first, expand], default: drop, description: "Qu\u00e9 hacer con lo ambiguo del mapeo (regla 20)"}
+    min_size: {type: integer, minimum: 2, default: 5}
+    max_size: {type: integer, minimum: 5, default: 500}
+    top_n: {type: integer, minimum: 5, maximum: 50, default: 20, description: "Conjuntos en la figura"}
+    collections:
+      type: array
+      items: {type: string}
+      default: [RaMP-SMPDB, RaMP-KEGG, Reactome]
+      description: Colecciones de la KB (source_db de pathways)
+    direction: {type: string, enum: [up, down, both, all], default: all, description: "Qu\u00e9 significativos entran: suben, bajan, cada sentido por separado o todos"}
+    fdr: {type: number, exclusiveMinimum: 0, maximum: 1, default: 0.05}
+    lfc: {type: number, minimum: 0, default: 0, description: "|log2FC| m\u00ednimo de los significativos"}
+outputs:
+  - name: enrichment
+    type: table
+    columns: [direction, source_db, pathway_id, name, size, overlap, expected, ratio, p, q, members]
+  - name: universe
+    type: table
+    columns: [n_universe, n_selected, direction]
+preconditions:
+  - {level: warn, rule: "necesita un diferencial y un ID mapping antes"}
+  - {level: warn, rule: "universo = features medidas y mapeadas; BH dentro de cada colecci\u00f3n"}
+citations:
+  - "Hypergeometric over-representation test (phyper), Benjamini-Hochberg"
+  - "PathCraft human knowledge graph (Reactome, GO, MSigDB Hallmark, RaMP)"

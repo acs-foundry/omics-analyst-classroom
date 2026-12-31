@@ -1,0 +1,19 @@
+id: pattern_hunter
+version: 0.1.0
+title: PatternHunter (correlation against a feature or a predefined pattern)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [stats, ggplot2]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    feature: {type: string, default: "", description: Feature de interés (vacío = usar el patrón)}
+    pattern: {type: string, default: "", description: 'Patrón por grupos, p. ej. "A:1,B:2,C:3" (vacío = orden de los grupos)'}
+    method: {type: string, enum: [pearson, spearman, kendall], default: pearson}
+    top_n: {type: integer, minimum: 5, maximum: 200, default: 25}
+    exclude_groups: {type: array, items: {type: string}, default: [QC, BLANK]}
+outputs:
+  - {name: pattern, type: table, columns: [feature_id, r, p.value, fdr]}
+citations: []

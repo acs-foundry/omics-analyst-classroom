@@ -1,0 +1,18 @@
+id: dendrogram
+version: 0.1.0
+title: Hierarchical clustering (dendrogram of samples)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [stats, ggplot2]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    distance: {type: string, enum: [euclidean, pearson, spearman], default: euclidean}
+    method: {type: string, enum: [ward.D2, average, complete, single], default: ward.D2}
+    exclude_groups: {type: array, items: {type: string}, default: [BLANK]}
+outputs:
+  - {name: tree, type: table, columns: [sample_id, group, order]}
+  - {name: merges, type: table, columns: [left, right, height]}
+citations: []

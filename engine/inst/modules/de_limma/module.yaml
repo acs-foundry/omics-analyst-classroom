@@ -1,0 +1,35 @@
+id: de_limma
+version: 0.2.1
+title: Expresión diferencial con limma (contrastes entre grupos)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [limma]
+params:
+  type: object
+  additionalProperties: false
+  required: [block, contrasts]
+  properties:
+    block: {type: string}
+    group_column: {type: string, default: group}
+    contrasts:
+      type: array
+      minItems: 1
+      items: {type: string}
+      description: 'Contrastes como "Nombre = A - B" o "A - B"; admite medias, p. ej. "(A + B)/2 - C"'
+    exclude_groups:
+      type: array
+      items: {type: string}
+      default: [QC, BLANK]
+      description: Grupos que no entran en el modelo (QC y blancos, como en MetaboAnalyst)
+    trend: {type: boolean, default: true}
+    robust: {type: boolean, default: true}
+    fdr: {type: number, exclusiveMinimum: 0, maximum: 1, default: 0.05, description: Umbral de q para el volcano}
+outputs:
+  - name: de
+    type: volcano
+    columns: [feature_id, contrast, logFC, CI.L, CI.R, AveExpr, t, P.Value, adj.P.Val]
+preconditions:
+  - {level: block, rule: "el bloque debe estar en escala log"}
+  - {level: block, rule: "no sobre conteos crudos (regla 15): usa voom, DESeq2 o edgeR"}
+citations:
+  - "Ritchie ME et al. Nucleic Acids Res 2015;43:e47 (limma)"
+  - "Phipson B et al. Ann Appl Stat 2016;10:946-63 (eBayes robusto)"

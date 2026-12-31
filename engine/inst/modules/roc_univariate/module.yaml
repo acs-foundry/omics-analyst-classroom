@@ -1,0 +1,21 @@
+id: roc_univariate
+version: 0.1.0
+title: Classical univariate ROC curve analysis
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [pROC, stats, ggplot2]
+params:
+  type: object
+  additionalProperties: false
+  required: [block, group_a, group_b]
+  properties:
+    block: {type: string}
+    group_a: {type: string, description: Grupo de referencia (controles)}
+    group_b: {type: string, description: Grupo positivo (casos)}
+    ci_method: {type: string, enum: [delong, bootstrap], default: delong}
+    boot_n: {type: integer, minimum: 100, maximum: 5000, default: 500}
+outputs:
+  - {name: roc, type: table, columns: [feature_id, auc, ci_lo, ci_hi, direction, cutoff, cutoff_original, sensitivity, specificity, p.value, log2fc]}
+  - {name: curves, type: table, columns: [feature_id, fpr, tpr]}
+citations:
+  - "Robin X et al. BMC Bioinformatics 2011;12:77 (pROC)"
+  - "DeLong ER et al. Biometrics 1988;44:837-45"

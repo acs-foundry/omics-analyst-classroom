@@ -1,0 +1,17 @@
+id: kmeans
+version: 0.1.0
+title: K-means clustering of features
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [stats, ggplot2]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    k: {type: integer, minimum: 2, maximum: 20, default: 3}
+    exclude_groups: {type: array, items: {type: string}, default: [QC, BLANK]}
+outputs:
+  - {name: clusters, type: table, columns: [feature_id, cluster]}
+  - {name: profiles, type: table, columns: [cluster, sample_id, group, order, median]}
+citations: []

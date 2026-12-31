@@ -1,0 +1,37 @@
+id: subnetwork
+version: 0.1.0
+title: Interaction subnetwork of the significant features (PathCraft KB)
+layers: [proteomica, transcriptomica, metabolomica]
+packages: [DBI, RSQLite, igraph, ggplot2]
+uses_kb: true
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    from: {type: string, default: ""}
+    contrast: {type: string, default: ""}
+    ambiguous: {type: string, enum: [drop, keep_first, expand], default: drop}
+    fdr: {type: number, exclusiveMinimum: 0, maximum: 1, default: 0.05}
+    lfc: {type: number, minimum: 0, default: 0}
+    databases:
+      type: array
+      items: {type: string}
+      default: [STRING-Physical, OmniPath]
+      description: "Bases de interacciones de la KB (source_db de edges)"
+    neighbors: {type: string, enum: [none, connectors], default: none, description: "connectors = a\u00f1ade los vecinos que unen al menos dos significativos"}
+    max_nodes: {type: integer, minimum: 10, maximum: 2000, default: 300}
+    drop_isolated: {type: boolean, default: true}
+outputs:
+  - name: nodes
+    type: table
+    columns: [symbol, feature_id, logFC, q, seed, degree, betweenness, component, x, y]
+  - name: edges
+    type: table
+    columns: [source, target, sign, source_db, confidence]
+preconditions:
+  - {level: warn, rule: "necesita un diferencial y un ID mapping antes"}
+citations:
+  - "Csardi G, Nepusz T. InterJournal Complex Systems 2006;1695 (igraph)"
+  - "STRING v12 / OmniPath (v\u00eda la KB de PathCraft)"

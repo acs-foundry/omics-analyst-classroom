@@ -1,0 +1,26 @@
+id: norm_median_center
+version: 0.1.0
+title: Centrado de medianas por muestra (escala log)
+layers: [proteomica, metabolomica]
+packages: []
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    reference:
+      type: string
+      enum: [complete, all]
+      default: complete
+      description: Features usadas para la mediana de cada muestra (completas o todas)
+    force:
+      type: boolean
+      default: false
+      description: Permite renormalizar un bloque ya normalizado (regla 9)
+outputs:
+  - {name: factors, type: table, columns: [sample_id, factor]}
+preconditions:
+  - {level: block, rule: "el bloque debe estar en escala log"}
+  - {level: block, rule: "un bloque normalized solo con force (regla 9)"}
+citations: []

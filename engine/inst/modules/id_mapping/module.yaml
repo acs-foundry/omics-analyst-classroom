@@ -1,0 +1,24 @@
+id: id_mapping
+version: 0.1.0
+title: ID mapping to the PathCraft knowledge base
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [DBI, RSQLite, AnnotationDbi]
+uses_kb: true
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    species: {type: string, enum: [auto, human, mouse, rat, pig], default: auto, description: "auto = organismo del proyecto"}
+    use_orgdb: {type: boolean, default: true, description: "Respaldo declarado con org.Hs.eg.db / org.Mm.eg.db para Ensembl y UniProt sin s\u00edmbolo"}
+outputs:
+  - name: id_mapping
+    type: table
+    columns: [feature_id, query, symbol, method, status, n_targets, n_sources]
+preconditions:
+  - {level: block, rule: "lo ambiguo se conserva y se marca; nunca se colapsa en silencio (regla 20)"}
+  - {level: block, rule: "rat\u00f3n, rata y cerdo pasan a humano solo v\u00eda HCOP (KB de PathCraft)"}
+citations:
+  - "PathCraft human knowledge graph (KB local; procedencia en kb_provenance.json del run)"
+  - "HGNC Comparison of Orthology Predictions (HCOP)"

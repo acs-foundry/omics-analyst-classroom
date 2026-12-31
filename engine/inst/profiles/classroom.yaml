@@ -1,0 +1,88 @@
+id: classroom
+title: Omics Atelier Classroom
+modules:
+  - edit_exclude
+  - filter_features
+  - filter_missing_by_group
+  - missing_values
+  - impute_minprob
+  - normalize
+  - norm_median_center
+  - transform_log2
+  - fold_change
+  - ttest
+  - de_limma
+  - anova
+  - pattern_hunter
+  - correlations
+  - pca
+  - plsda
+  - oplsda
+  - random_forest
+  - heatmap
+  - dendrogram
+  - kmeans
+  - roc_univariate
+  - roc_multivariate
+  - id_mapping
+  - enrich_ora
+  - enrich_msea
+  - pathway_topology
+  - subnetwork
+formats:
+  - table
+  - metaboanalyst
+layers:
+  - proteomica
+  - metabolomica
+limits:
+  max_upload_bytes: 20971520
+  allowed_extensions:
+    - .csv
+    - .tsv
+    - .txt
+    - .xlsx
+  max_samples: 2000
+  max_features: 20000
+  max_projects_per_session: 3
+  max_session_bytes: 209715200
+  max_active_jobs_per_session: 1
+  max_queue_size: 100
+  job_timeout_s: 180
+  worker_pool_size: 4
+  worker_memory_gb: 2
+  session_ttl_hours: 12
+param_limits:
+  plsda:
+    permutations: {max: 200, default: 200}
+    cv_segments: {max: 10}
+    n_comp: {max: 5}
+  oplsda:
+    permutations: {max: 200, default: 200}
+    cv_segments: {max: 10}
+  random_forest:
+    ntree: {max: 1000}
+    mtry: {max: 200}
+  roc_univariate:
+    boot_n: {max: 200, default: 200}
+  roc_multivariate:
+    runs: {max: 50}
+    sizes: {max_items: 8, max_value: 50}
+  heatmap:
+    top_n: {max: 250}
+  correlations:
+    top_n: {max: 150}
+  kmeans:
+    k: {max: 10}
+  subnetwork:
+    max_nodes: {max: 300}
+  pattern_hunter:
+    top_n: {max: 100}
+  de_limma:
+    contrasts: {max_items: 20}
+  enrich_ora:
+    max_size: {max: 2000}
+  enrich_msea:
+    max_size: {max: 2000}
+  pathway_topology:
+    max_size: {max: 2000}

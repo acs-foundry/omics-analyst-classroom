@@ -1,0 +1,25 @@
+id: filter_missing_by_group
+version: 0.1.0
+title: Filtro de faltantes por grupo
+layers: [proteomica, metabolomica, transcriptomica, microbioma]
+packages: []
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    group_column: {type: string, default: group}
+    min_fraction:
+      type: number
+      minimum: 0
+      maximum: 1
+      default: 0.6666667
+      description: Fracción mínima de valores presentes (se redondea hacia arriba por grupo)
+    mode:
+      type: string
+      enum: [all_groups, any_group]
+      default: all_groups
+outputs:
+  - {name: kept, type: table, columns: [feature_id, kept]}
+citations: []

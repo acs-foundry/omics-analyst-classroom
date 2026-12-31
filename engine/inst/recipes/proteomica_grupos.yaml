@@ -1,0 +1,38 @@
+# Receta plantilla: proteómica (LFQ) con grupos independientes.
+# Ajusta `contrasts` a tus grupos. Equivale al pipeline de referencia de BTBR (SPEC, criterio 1).
+seed: 20261126
+style:
+  preset: default
+  palette: okabe_ito
+steps:
+  - id: filtro_faltantes
+    module: filter_missing_by_group
+    params:
+      block: proteomica
+      min_fraction: 0.6666667
+  - id: filtro_peptidos
+    module: filter_min_peptides
+    input: filtro_faltantes
+    params:
+      block: proteomica
+      min: 2
+  - id: log2
+    module: transform_log2
+    input: filtro_peptidos
+    params:
+      block: proteomica
+  - id: medianas
+    module: norm_median_center
+    input: log2
+    params:
+      block: proteomica
+      reference: complete
+  - id: de
+    module: de_limma
+    input: medianas
+    params:
+      block: proteomica
+      contrasts:
+        - Ob_vs_WT = Ob - WT
+      trend: true
+      robust: true

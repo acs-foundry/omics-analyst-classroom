@@ -1,0 +1,18 @@
+id: fold_change
+version: 0.1.0
+title: Fold Change analysis
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [ggplot2]
+params:
+  type: object
+  additionalProperties: false
+  required: [block, group_a, group_b]
+  properties:
+    block: {type: string}
+    group_column: {type: string, default: group}
+    group_a: {type: string, description: Grupo de referencia (denominador)}
+    group_b: {type: string, description: Grupo comparado (numerador)}
+    threshold: {type: number, minimum: 1, default: 2, description: Umbral de FC}
+outputs:
+  - {name: fc, type: table, columns: [feature_id, fc, log2fc, significant]}
+citations: []

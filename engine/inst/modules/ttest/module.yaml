@@ -1,0 +1,24 @@
+id: ttest
+version: 0.1.0
+title: T-tests (two groups)
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [stats, ggplot2]
+params:
+  type: object
+  additionalProperties: false
+  required: [block, group_a, group_b]
+  properties:
+    block: {type: string}
+    group_column: {type: string, default: group}
+    group_a: {type: string}
+    group_b: {type: string}
+    method:
+      type: string
+      enum: [welch, student, wilcoxon]
+      default: welch
+      description: Welch (varianzas distintas), Student (iguales) o Wilcoxon (no paramétrico)
+    threshold: {type: number, exclusiveMinimum: 0, maximum: 1, default: 0.05, description: Umbral de p para el gráfico}
+    use_fdr: {type: boolean, default: true}
+outputs:
+  - {name: ttest, type: table, columns: [feature_id, statistic, p.value, fdr, log10p, significant]}
+citations: []

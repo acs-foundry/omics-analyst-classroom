@@ -1,0 +1,24 @@
+# Receta plantilla: metabolómica dirigida o no dirigida con QC (flujo de MetaboAnalyst).
+# Ajusta los grupos del t-test; las QC sirven para el filtro y quedan fuera de la estadística.
+seed: 20261126
+style: {preset: default, palette: okabe_ito}
+steps:
+  - id: missing
+    module: missing_values
+    params: {block: metabolomica, remove_pct: 50, method: lod}
+  - id: norm
+    module: normalize
+    input: missing
+    params: {block: metabolomica, sample_norm: pqn_group, ref_group: QC, transform: log10, scaling: pareto}
+  - id: ttest
+    module: ttest
+    input: norm
+    params: {block: metabolomica, group_a: A, group_b: B, method: welch}
+  - id: pca
+    module: pca
+    input: norm
+    params: {block: metabolomica}
+  - id: plsda
+    module: plsda
+    input: norm
+    params: {block: metabolomica, permutations: 100}

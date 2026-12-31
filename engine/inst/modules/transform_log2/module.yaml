@@ -1,0 +1,15 @@
+id: transform_log2
+version: 0.1.0
+title: Transformación log2 (valores ≤ 0 como faltantes)
+layers: [proteomica, metabolomica]
+packages: []
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+outputs: []
+preconditions:
+  - {level: block, rule: "el bloque no puede estar ya en escala log (regla 10)"}
+citations: []

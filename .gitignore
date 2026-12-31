@@ -1,0 +1,9 @@
+.venv
+.rlib/
+.ruff_cache/
+__pycache__/
+*.pyc
+web/node_modules/
+web/test-results/
+Rplots.pdf
+*.egg-info/

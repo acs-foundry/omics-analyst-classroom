@@ -1,0 +1,27 @@
+# Receta plantilla: diferencial + interpretación con la KB de PathCraft (ID mapping, ORA y GSEA).
+# Necesita CRAFT_DATA_DIR. Ajusta `contrasts` y las colecciones.
+seed: 20261126
+style: {preset: default, palette: okabe_ito}
+steps:
+  - id: norm
+    module: normalize
+    params: {block: proteomica, transform: log2}
+  - id: de
+    module: de_limma
+    input: norm
+    params:
+      block: proteomica
+      contrasts:
+        - Ob_vs_WT = Ob - WT
+  - id: idmap
+    module: id_mapping
+    input: de
+    params: {block: proteomica}
+  - id: ora
+    module: enrich_ora
+    input: idmap
+    params: {block: proteomica, collections: [Reactome, GO-BP, MSigDB-Hallmark], direction: both}
+  - id: gsea
+    module: enrich_gsea
+    input: idmap
+    params: {block: proteomica, collections: [Reactome, GO-BP, MSigDB-Hallmark]}

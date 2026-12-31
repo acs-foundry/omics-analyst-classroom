@@ -1,0 +1,22 @@
+id: anova
+version: 0.2.0
+title: One-way ANOVA / Kruskal-Wallis with post-hoc tests
+layers: [proteomica, metabolomica, transcriptomica]
+packages: [stats, ggplot2]
+params:
+  type: object
+  additionalProperties: false
+  required: [block]
+  properties:
+    block: {type: string}
+    group_column: {type: string, default: group}
+    method: {type: string, enum: [anova, kruskal], default: anova}
+    posthoc: {type: string, enum: [tukey, fisher], default: tukey, description: Post-hoc de ANOVA (Kruskal usa Wilcoxon por pares con BH)}
+    threshold: {type: number, exclusiveMinimum: 0, maximum: 1, default: 0.05}
+    use_fdr: {type: boolean, default: true}
+    top_boxplots: {type: integer, minimum: 0, maximum: 12, default: 6, description: Numero de features top en boxplots post-hoc}
+    exclude_groups: {type: array, items: {type: string}, default: [QC, BLANK]}
+outputs:
+  - {name: anova, type: table, columns: [feature_id, statistic, p.value, fdr, log10p, significant, posthoc]}
+  - {name: posthoc_data, type: table}
+citations: []

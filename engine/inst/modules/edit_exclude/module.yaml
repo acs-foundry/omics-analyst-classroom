@@ -1,0 +1,15 @@
+id: edit_exclude
+version: 0.1.0
+title: Data editor (exclude samples, groups or features)
+layers: [proteomica, metabolomica, transcriptomica, microbioma]
+packages: []
+params:
+  type: object
+  additionalProperties: false
+  properties:
+    exclude_samples: {type: array, items: {type: string}, default: [], description: Muestras excluidas}
+    exclude_groups: {type: array, items: {type: string}, default: [], description: Grupos excluidos}
+    exclude_features: {type: array, items: {type: string}, default: [], description: Features excluidas (en cualquier bloque)}
+outputs:
+  - {name: excluded, type: table, columns: [kind, id]}
+citations: []
