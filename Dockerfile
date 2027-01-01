@@ -1,4 +1,13 @@
 # Omics Atelier Classroom (v2) - hardened non-root container image (M16-13)
+FROM node:22-alpine AS web-build
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/index.html web/tsconfig.json web/vite.config.ts ./
+COPY web/src ./src
+COPY web/public ./public
+RUN npm run build
+
 FROM rocker/r-ver:4.4.2
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -40,7 +49,7 @@ WORKDIR /app
 
 COPY --chown=oac:oac engine ./engine
 COPY --chown=oac:oac oa ./oa
-COPY --chown=oac:oac web/dist ./web/dist
+COPY --from=web-build --chown=oac:oac /web/dist ./web/dist
 COPY --chown=oac:oac LICENSE README.md ./
 
 RUN R CMD INSTALL --no-test-load --library=/app/.rlib engine \
