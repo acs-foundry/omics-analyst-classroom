@@ -1,0 +1,42 @@
+name: Build Classroom v2 Image
+
+on:
+  push:
+    branches:
+      - v2
+    tags:
+      - "v2*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image tar artifact
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          load: true
+          tags: omics-atelier-classroom:v2
+
+      - name: Save image archive
+        run: |
+          docker save omics-atelier-classroom:v2 | gzip > omics-atelier-classroom-v2.tar.gz
+          sha256sum omics-atelier-classroom-v2.tar.gz > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classroom-v2-docker-image
+          path: |
+            omics-atelier-classroom-v2.tar.gz
+            SHA256SUMS.txt

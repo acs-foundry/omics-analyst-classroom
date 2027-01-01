@@ -1,0 +1,8 @@
+# TLS mode: ficheros (institution-provided certificate and private key)
+{$OAC_DOMAIN} {
+    tls {$OAC_CERT_FILE} {$OAC_KEY_FILE}
+    request_body {
+        max_size 20MB
+    }
+    import /etc/caddy/class_key.caddy
+}

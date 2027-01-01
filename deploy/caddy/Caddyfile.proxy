@@ -1,0 +1,14 @@
+# TLS mode: proxy (TLS terminated by upstream institutional reverse proxy / WAF)
+{
+    auto_https off
+    servers {
+        trusted_proxies static {$OAC_TRUSTED_PROXY}
+    }
+}
+
+:80 {
+    request_body {
+        max_size 20MB
+    }
+    import /etc/caddy/class_key.caddy
+}

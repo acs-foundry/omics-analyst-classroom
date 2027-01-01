@@ -1,0 +1,23 @@
+# Shared class-key gate for Omics Atelier Classroom (M16-13 / O6).
+# Students visit https://<domain>/?key=<OAC_CLASS_KEY> once to receive an HttpOnly cookie.
+# Requests without a valid cookie receive HTTP 403.
+
+@enter_with_key {
+    query key={$OAC_CLASS_KEY}
+}
+handle @enter_with_key {
+    header Set-Cookie "oac_class={$OAC_CLASS_KEY}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200"
+    redir / 302
+}
+
+@missing_class_cookie {
+    not header_regexp cookie Cookie "(?:^|;\s*)oac_class={$OAC_CLASS_KEY}(?:;|$)"
+}
+handle @missing_class_cookie {
+    respond "Acceso restringido: abre el enlace de clase facilitado por el profesor." 403
+}
+
+reverse_proxy app:8765 {
+    header_up X-Forwarded-Proto {scheme}
+    header_up Host {host}
+}

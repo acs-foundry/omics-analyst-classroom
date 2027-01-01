@@ -1,0 +1,8 @@
+# TLS mode: local (self-signed internal CA for container smoke testing)
+localhost, 127.0.0.1 {
+    tls internal
+    request_body {
+        max_size 20MB
+    }
+    import /etc/caddy/class_key.caddy
+}

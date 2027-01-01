@@ -1,0 +1,59 @@
+# Omics Atelier Classroom (v2) - production compose (M16-13)
+# Only Caddy publishes ports (80/443). App runs non-root, read-only, no capabilities.
+name: omics-atelier-classroom
+
+services:
+  app:
+    image: ${OAC_IMAGE:-omics-atelier-classroom:v2}
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=512m
+    environment:
+      OA_PROFILE: classroom
+      OA_CLASSROOM_HOSTS: ${OAC_DOMAIN:-localhost}
+      OA_CLASSROOM_PROXIES: ${OAC_TRUSTED_PROXY:-172.16.0.0/12}
+      OA_CLASSROOM_WORKERS: ${OAC_WORKERS:-4}
+      OA_CLASSROOM_KB: /app/engine/inst/classroom/classroom_kb.sqlite
+    volumes:
+      - oac_sessions:/data/sessions
+    expose:
+      - "8765"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8765/api/profile"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      OAC_DOMAIN: ${OAC_DOMAIN:-localhost}
+      OAC_CLASS_KEY: ${OAC_CLASS_KEY:?Set OAC_CLASS_KEY in .env}
+      OAC_CERT_FILE: ${OAC_CERT_FILE:-/etc/caddy/certs/cert.pem}
+      OAC_KEY_FILE: ${OAC_KEY_FILE:-/etc/caddy/certs/key.pem}
+      OAC_TRUSTED_PROXY: ${OAC_TRUSTED_PROXY:-private_ranges}
+    volumes:
+      - ./deploy/caddy/Caddyfile.${OAC_TLS_MODE:-auto}:/etc/caddy/Caddyfile:ro
+      - ./deploy/caddy/class_key.caddy:/etc/caddy/class_key.caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - ${OAC_CERTS_DIR:-./deploy/caddy/certs}:/etc/caddy/certs:ro
+
+volumes:
+  oac_sessions:
+  caddy_data:
+  caddy_config:
