@@ -8,7 +8,7 @@ COPY web/src ./src
 COPY web/public ./public
 RUN npm run build
 
-FROM rocker/r-ver:4.4.2
+FROM rocker/r-ver:4.5.0
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
